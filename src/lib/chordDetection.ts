@@ -91,6 +91,10 @@ const CHORD_TEMPLATES: ChordTemplate[] = [
   { name: "m13", intervals: [0, 3, 7, 10, 21], priority: 1 },
   { name: "maj13", intervals: [0, 4, 7, 11, 21], priority: 1 },
   
+  { name: "6/9", intervals: [0,4,7,9,14], priority: 3 },
+  { name: "m11", intervals: [0,3,7,10,17], optional:[14], priority: 2 },
+  { name: "7b13", intervals: [0,4,7,10,20], priority: 3 },
+  { name: "9#11", intervals: [0,4,7,10,14,18], priority: 1 },
   // Altered dominants
   { name: "7b5", intervals: [0, 4, 6, 10], priority: 4 },
   { name: "7#5", intervals: [0, 4, 8, 10], priority: 4 },
@@ -120,9 +124,13 @@ function matchTemplate(
   // Convert template intervals to pitch classes relative to root
   const requiredPcs = template.intervals.map(i => mod12(rootPc + i));
   
-  // All required pitch classes must be present
+  // A guitar shell can omit the perfect fifth, but never an altered fifth.
+  let omitted = 0;
   for (const rpc of requiredPcs) {
-    if (!pitchClasses.includes(rpc)) return null;
+    if (pitchClasses.includes(rpc)) continue;
+    if (rpc !== mod12(rootPc+7) || requiredPcs.length<4 ||
+        !template.intervals.some(i=>i===3 || i===4)) return null;
+    omitted = 1;
   }
   
   // Count unmatched pitch classes (notes in chord not in template)
@@ -133,7 +141,7 @@ function matchTemplate(
   const unmatched = pitchClasses.filter(pc => !templatePcSet.has(pc)).length;
   
   // Score: priority + penalty for unmatched notes + bonus for exact match
-  return template.priority + unmatched * 5 + (unmatched === 0 ? 0 : 2);
+  return template.priority + omitted * 3 + unmatched * 12 + (unmatched === 0 ? 0 : 2);
 }
 
 export interface DetectedChord {
@@ -161,7 +169,9 @@ export function detectChordFromPositions(positions: number[]): DetectedChord[] {
     if (!pitchClasses.includes(rootPc)) continue;
     
     for (const template of CHORD_TEMPLATES) {
-      const score = matchTemplate(pitchClasses, rootPc, template);
+      const upper = pitchClasses.filter(pc=>pc!==bassPc);
+      const outsideBass = rootPc!==bassPc && !template.intervals.some(i=>mod12(rootPc+i)===bassPc);
+      const score = matchTemplate(outsideBass ? upper : pitchClasses, rootPc, template);
       if (score === null) continue;
       
       const rootName = noteName(rootPc);
@@ -180,7 +190,7 @@ export function detectChordFromPositions(positions: number[]): DetectedChord[] {
         suffix: template.name,
         bass: isInversion ? bassName : null,
         label,
-        score: score + inversionPenalty,
+        score: score + inversionPenalty + (outsideBass ? 3 : 0),
       });
     }
   }

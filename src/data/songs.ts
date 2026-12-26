@@ -41,6 +41,7 @@ export interface Song {
   meter?: Meter;
   songKey?: string;
   sections: SongSection[];
+  chartSource?: {text: string; group: number};
   leadSheet?: LeadSheet;
   createdAt: number;
   updatedAt: number;
@@ -124,7 +125,7 @@ export function parseSongsFromJSON(json: string): Song[] {
     if (typeof s.title !== "string") throw new Error(`Item ${i} missing title`);
     if (!Array.isArray(s.sections)) throw new Error(`Item ${i} missing sections`);
     return {
-      ...(s as Song),
+      ...s,
       id: createId(),           // fresh id to avoid collisions
       createdAt: Date.now(),
       updatedAt: Date.now(),

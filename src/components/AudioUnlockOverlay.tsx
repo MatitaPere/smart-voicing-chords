@@ -10,13 +10,15 @@ import {
 // ── Full-screen overlay (iOS only) ────────────────────────────────────────────
 
 function IOSUnlockOverlay({ onDone }: { onDone: () => void }) {
+  const [failed, setFailed] = useState(false);
   async function handleTap() {
     try {
-      await unlockAudio("overlay-button");
+      const ctx = await unlockAudio("overlay-button");
+      if (ctx.state === "running") return onDone();
     } catch {
-      // ignore — the auto-resume guard will retry on next gesture
+      // Leave a manual retry available.
     }
-    onDone();
+    setFailed(true);
   }
 
   return (
@@ -34,8 +36,9 @@ function IOSUnlockOverlay({ onDone }: { onDone: () => void }) {
           onClick={handleTap}
           className="mt-2 px-8 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm"
         >
-          Enable Audio
+          {failed ? "Retry audio" : "Enable Audio"}
         </button>
+        {failed && <button type="button" onClick={onDone}>Continue without audio</button>}
       </div>
     </div>
   );
@@ -48,9 +51,9 @@ function IOSUnlockOverlay({ onDone }: { onDone: () => void }) {
 function AudioSuspendedBanner({ onDismiss }: { onDismiss: () => void }) {
   async function handleTap() {
     try {
-      await unlockAudio("banner-button");
-    } catch {}
-    onDismiss();
+      const ctx = await unlockAudio("banner-button");
+      if (ctx.state === "running") onDismiss();
+    } catch { /* Keep the retry banner visible. */ }
   }
 
   return (
@@ -84,7 +87,7 @@ export default function AudioUnlockOverlay() {
       }
       try {
         const ctx = getSharedAudioContext();
-        setShowBanner(ctx.state === "suspended");
+        setShowBanner(ctx.state !== "running");
       } catch {
         // Context not yet created — nothing to show
       }

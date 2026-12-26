@@ -1,3 +1,4 @@
+import { findSymbol } from "@/lib/chordNames";
 import { ChevronLeft, Printer, Volume2, VolumeX, Play, Square, Repeat } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Song, SongChord, Meter } from "@/data/songs";
@@ -29,7 +30,7 @@ export default function ChordSheet({ song, onBack }: ChordSheetProps) {
   const songBpm = song.bpm ?? 120;
 
   function getVoicing(chord: SongChord) {
-    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix);
+    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix) ?? findSymbol(chord.label, allChords);
     if (!found) return null;
     return found.voicings[chord.voicingIndex] ?? found.voicings[0] ?? null;
   }
@@ -330,7 +331,7 @@ function ChordSheetChordGrid({
   const allChords = getAllChordsWithCustom();
 
   function getAllVoicings(ch: SongChord) {
-    const found = allChords.find(c => c.key === ch.chordKey && c.suffix === ch.suffix);
+    const found = allChords.find(c => c.key === ch.chordKey && c.suffix === ch.suffix) ?? findSymbol(ch.label, allChords);
     return found?.voicings ?? [];
   }
 

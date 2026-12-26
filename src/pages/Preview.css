@@ -1,0 +1,125 @@
+.strut {
+  --mint:#92ebc9; --edge:#303337; --panel:#1b1e21; --quiet:#a3aaae;
+  background:#121416; color:#f5f6f6; min-height:100dvh;
+  font: 15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  padding-left:218px;
+}
+.strut :is(button,a,.brand,.row,header,.tabs,.heading,.roots,.mobileBrand,form) {
+  display:flex; align-items:center; gap:10px;
+}
+.strut :is(button,a,select) { transition:background .16s,color .16s,border-color .16s; cursor:pointer }
+.strut :focus-visible { outline:2px solid var(--mint); outline-offset:2px }
+.strut aside {
+  position:fixed; inset:0 auto 0 0; width:218px; border-right:1px solid var(--edge);
+  display:flex;flex-direction:column; padding:30px 16px; background:#17191c; z-index:5;
+}
+.strut .brand,.strut .mobileBrand { font-size:21px;letter-spacing:-1px;font-weight:700;padding:0 13px }
+.strut :is(.brand,.mobileBrand) svg { color:var(--mint);stroke-width:2.6 }
+.strut nav { margin-top:52px }
+.strut nav a,.strut .guide { padding:13px 15px; gap:14px; color:var(--quiet); border-radius:10px;margin-bottom:5px;font-weight:500 }
+.strut .guide { margin-top:auto }
+.strut nav a[aria-current] { background:#243630;color:var(--mint) }
+.strut main { width:min(100%,1140px); margin:auto; padding:0 clamp(22px,4vw,62px) 56px }
+.strut header { position:relative; height:90px; justify-content:space-between; font-weight:550 }
+.strut header button,.strut .more { font-size:14px;color:var(--quiet);padding:10px 0 }
+.strut .mobileBrand { display:none }
+.strut .sound,.strut .results {
+  position:absolute; z-index:4; top:100%;right:0;background:#24282b;border:1px solid #42494b;
+  border-radius:14px;box-shadow:0 15px 40px #0007;padding:14px;
+}
+.strut .sound { top:80%;width:240px;z-index:6 }
+.strut .sound label { display:grid; gap:9px; margin:8px 0 18px;accent-color:var(--mint) }
+.strut .hero {
+  position:relative; background:radial-gradient(ellipse at 85% 30%,#23483e,transparent 61%),#1b2826;
+  border:1px solid #30433f;border-radius:20px;padding:36px 4%;isolation:auto;
+}
+.strut .strings { position:absolute;right:0;top:0;width:55%;height:100%;color:#85efc8; mask-image:linear-gradient(90deg,transparent,#000 45%);pointer-events:none }
+.strut small { font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1.6px;text-transform:uppercase;color:var(--mint) }
+.strut h1,.strut h2 { font-weight:600;letter-spacing:-.045em; line-height:1.15 }
+.strut h1 { font-size:clamp(29px,3vw,40px) }
+.strut .hero h1 { font-size:clamp(38px,4.5vw,60px);margin:9px 0 24px;position:relative }
+.strut .hero a { color:var(--mint);margin-top:19px;font-size:14px;width:fit-content;font-weight:550;position:relative }
+.strut form { background:#111516; border:1px solid #495450; padding:0 14px; border-radius:12px;width:min(440px,58%);height:54px;position:relative;color:#a9b3b1 }
+.strut form:focus-within { border-color:var(--mint) }
+.strut form input { background:none;flex:1;min-width:0;outline:none;color:white;font-size:16px }
+.strut form button { padding:7px;color:var(--mint) }
+.strut form button:disabled { color:var(--quiet);cursor:default }
+.strut .results { left:0;top:calc(100% + 5px);padding:6px;max-height:230px;overflow:auto }
+.strut .results button { justify-content:space-between;width:100%;color:white;padding:10px;border-radius:8px }
+.strut h2,.strut .tabs { font-size:20px;margin:34px 0 17px;letter-spacing:-.035em }
+.strut .tabs { gap:24px;color:var(--quiet);font-size:15px;font-weight:550 }
+.strut .tabs [aria-pressed=true] { color:white;font-size:19px;letter-spacing:-.035em }
+.strut :is(.collection,.quick,.shapes,.studio) { display:grid;gap:14px; grid-template-columns:repeat(4,minmax(0,1fr)) }
+.strut :is(.collection button,.quick a,.focus,.shapes a) { background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:18px }
+.strut .collection button,.strut .shapes a { flex-direction:column }
+.strut .collection span { display:flex;align-items:center;justify-content:space-between;width:100%;font-size:22px;font-weight:600;letter-spacing:-.04em }
+.strut .collection span svg,.strut .quick svg:last-child { color:var(--quiet);width:17px;margin-left:auto }
+.strut .collection button>svg { width:min(90%,127px) }
+.strut .quick { grid-template-columns:repeat(3,1fr);margin-top:18px }
+.strut .quick a { font-weight:500;min-height:74px }
+.strut .quick svg { color:var(--mint);width:21px }
+.strut .heading,.strut .row { justify-content:space-between }
+.strut .heading form { width:48% }
+.strut .roots { margin:26px 0;gap:5px }
+.strut .roots button,.strut select { padding:11px 4px;flex:1;justify-content:center;border:1px solid var(--edge);border-radius:9px;background:var(--panel) }
+.strut select { padding:11px;flex:auto;min-width:88px;color:white }
+.strut .roots [aria-pressed=true],.strut .play { background:var(--mint); color:#10241e;font-weight:600 }
+.strut .studio { grid-template-columns:minmax(270px,38%) 1fr;gap:28px;align-items:start }
+.strut .studio h2 { margin:0 0 18px }
+.strut .focus { padding:22px; background:linear-gradient(160deg,#21302d,var(--panel) 65%);position:sticky;top:20px }
+.strut .focus h2 { margin:0;font-size:36px }
+.strut .focus>svg { width:min(94%,276px);margin:24px auto;display:block }
+.strut .row :is(button,a) { padding:10px;border-radius:10px }
+.strut .row [aria-pressed=true] { color:var(--mint) }
+.strut .play { width:100%;justify-content:center;margin-top:16px;border-radius:11px;height:50px }
+.strut .shapes { grid-template-columns:repeat(auto-fit,minmax(106px,1fr));gap:10px }
+.strut .shapes a { padding:13px 6px;color:var(--quiet);font-size:12px }
+.strut .shapes svg { width:100%;max-width:109px }
+.strut .shapes [aria-current] { border-color:var(--mint);background:#20312c;color:var(--mint) }
+.strut .more { width:fit-content;margin-top:15px }
+@media(hover:hover) {
+  .strut :is(nav a,.results button,.row a,.row button,.roots button:not([aria-pressed=true])):hover { background:#2b3133;color:white }
+  .strut :is(.collection button,.quick a,.shapes a):hover { border-color:#71b89e;background:#202c29 }
+  .strut .play:hover { background:#b6ffe4 }
+  .strut :is(.tabs button,header button,.more,.hero a):hover { color:white }
+}
+@media(max-width:1050px) {
+  .strut { padding-left:0 }
+  .strut aside { inset:auto 0 0;width:100%;padding:5px 4px calc(5px + env(safe-area-inset-bottom));border-top:1px solid var(--edge) }
+  .strut .brand,.strut .guide,.strut .crumb { display:none }
+  .strut .mobileBrand { display:flex;padding:0 }
+  .strut nav { margin:0;display:flex }
+  .strut nav a { flex:1;flex-direction:column;padding:9px 0;gap:5px;font-size:11px;margin:0 }
+  .strut main { padding-bottom:120px }
+  .strut header { height:72px }
+}
+@media(max-width:720px) {
+  .strut main { padding-inline:16px }
+  .strut .hero { padding:26px 17px }
+  .strut .strings { height:55%;width:48%;opacity:.7 }
+  .strut form,.strut .heading form { width:100%;padding:0 9px;gap:6px }
+  .strut form input::placeholder { font-size:14px }
+  .strut .collection { grid-template-columns:repeat(2,1fr);gap:10px }
+  .strut .collection button { padding:12px }
+  .strut .tabs { gap:14px;justify-content:space-between;font-size:13px }
+  .strut .tabs [aria-pressed=true] { font-size:16px }
+  .strut .quick,.strut .studio { grid-template-columns:1fr;gap:10px }
+  .strut .quick a { min-height:54px;padding:14px }
+  .strut .heading { display:grid;grid-template-columns:minmax(0,1fr);gap:15px }
+  .strut .roots { display:grid;grid-template-columns:repeat(6,1fr);margin:14px 0 }
+  .strut .roots select { grid-column:1/-1;max-width:100%;font-size:16px }
+  .strut .focus { position:static;padding:14px }
+  .strut .focus>svg { width:195px;margin:6px auto }
+  .strut .shapes { grid-template-columns:repeat(3,1fr) }
+  .strut .studio section+section { margin-top:20px }
+}
+
+@media(min-width:1051px){.strut .smallGuide {display:none}}
+
+@media(max-width:720px) {
+  .strut .tabs { flex-wrap:wrap;row-gap:6px }
+  .strut .roots button,.strut .results button,.strut .tabs button { min-height:44px }
+  .strut .collection span,.strut .focus h2 { overflow-wrap:anywhere;min-width:0 }
+  .strut .studio,.strut .quick { grid-template-columns:minmax(0,1fr) }
+  .strut .shapes a { overflow-wrap:anywhere;min-width:0 }
+}

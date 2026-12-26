@@ -1,3 +1,4 @@
+import { findSymbol } from "@/lib/chordNames";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls } from "framer-motion";
 import { Plus, Trash2, ChevronLeft, FileText, LayoutGrid, FolderOpen, BookOpen, Download, Copy, Play, Square, GripVertical } from "lucide-react";
@@ -5,7 +6,9 @@ import type { Song, SongSection, SongChord, Meter, MeterType } from "@/data/song
 import { SECTION_TYPES, PRESET_METERS, createId, saveSong, getSongs, exportSongAsJSON } from "@/data/songs";
 import { getAllChordsWithCustom, rootNotes as ROOT_NOTES } from "@/data/chords";
 import { getAllSavedSheets } from "@/utils/sheetStorage";
-import type { SongChord } from "@/data/songs";
+import QuickEntry from "./QuickEntry";
+import { shiftSymbol } from "@/lib/chordNames";
+import { shiftChart } from "@/lib/quickEntry";
 import { createEmptyLeadSheet, createEmptyRow, createEmptyMeasure, createRowId, createMeasureId, flattenMeasures, getEffectiveChords } from "@/data/leadsheet";
 import type { LeadSheet, LeadSheetChord } from "@/data/leadsheet";
 import { useMetronome } from "@/hooks/useMetronome";
@@ -35,6 +38,7 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
     bpm: initialSong.bpm ?? 120,
     sections: initialSong.sections.map(s => ({ ...s, chords: [...s.chords] })),
   });
+  const [quick, setQuick] = useState(!initialSong.sections.length && !initialSong.leadSheet);
   const [pickerTarget, setPickerTarget] = useState<string | null>(null);
   const [expandedChord, setExpandedChord] = useState<string | null>(null);
   const [showChordSheet, setShowChordSheet] = useState(false);
@@ -114,7 +118,7 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
   }
 
   function getVoicingForChord(chord: SongChord) {
-    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix);
+    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix) ?? findSymbol(chord.label, allChords);
     if (!found) return null;
     return found.voicings[chord.voicingIndex] ?? found.voicings[0] ?? null;
   }
@@ -136,17 +140,19 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
   }
 
   function transposeAllChords(semitones: number) {
-    updateSong(s => ({
+    function shift<T extends SongChord>(ch:T): T {
+      const label = shiftSymbol(ch.label,semitones);
+      const found = findSymbol(label,allChords);
+      return {...ch,label,chordKey:found?.key ?? transposeNote(ch.chordKey,semitones),
+        suffix:found?.suffix ?? (ch.label.includes("/") ? "text:"+label : ch.suffix),voicingIndex:0};
+    }
+    updateSong(s=>({
       ...s,
-      songKey: s.songKey ? transposeNote(s.songKey, semitones) : s.songKey,
-      sections: s.sections.map(sec => ({
-        ...sec,
-        chords: sec.chords.map(ch => {
-          const newKey = transposeNote(ch.chordKey, semitones);
-          const displaySuffix = ch.label.slice(ch.chordKey.length);
-          return { ...ch, chordKey: newKey, label: newKey + displaySuffix, voicingIndex: 0 };
-        }),
-      })),
+      songKey:s.songKey ? transposeNote(s.songKey,semitones) : undefined,
+      chartSource:s.chartSource && {...s.chartSource,text:shiftChart(s.chartSource.text,semitones)},
+      sections:s.sections.map(sec=>({...sec,chords:sec.chords.map(shift)})),
+      leadSheet:s.leadSheet && {...s.leadSheet,rows:s.leadSheet.rows.map(r=>({...r,
+        measures:r.measures.map(m=>({...m,chords:m.chords.map(shift)}))}))},
     }));
   }
 
@@ -209,8 +215,9 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
               <Download className="w-5 h-5" />
             </button>
             <button
+              disabled={quick} title={quick ? "Apply or cancel Quick Entry first" : "Save song"}
               onClick={handleSave}
-              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold"
+              className="disabled:opacity-40 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold"
             >
               Save
             </button>
@@ -248,7 +255,7 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
           </div>
 
           {/* Transpose */}
-          {song.sections.some(s => s.chords.length > 0) && (
+          {(song.sections.some(s => s.chords.length > 0) || song.leadSheet?.rows.some(r=>r.measures.some(m=>m.chords.length))) && !quick && (
             <div className="mt-3 pt-3 border-t border-border/30 flex items-center gap-3 flex-wrap">
               <span className="text-sm text-muted-foreground">Transpose</span>
               <div className="flex items-center gap-1">
@@ -282,6 +289,14 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
           )}
         </div>
 
+        {quick ? <QuickEntry song={song} onCancel={()=>setQuick(false)} onApply={patch=>{
+          updateSong(s=>({...s,...patch}));
+          setQuick(false);
+          setEditorMode("leadsheet");
+        }}/> : <button className="mb-4 rounded-xl bg-secondary px-4 py-3 font-semibold text-sm" onClick={()=>setQuick(true)}>
+          {song.chartSource ? "Edit source text" : "Quick Entry · Paste chords or lyrics"}
+        </button>}
+        <div hidden={quick}>
         {/* Mode toggle: Sections vs Lead Sheet */}
         <div className="mb-4 flex rounded-xl bg-secondary/50 p-0.5">
           <button
@@ -361,6 +376,10 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
                       }
                     </button>
 
+                    <button title="Duplicate section" onClick={()=>updateSong(s=>{
+                      s.sections.splice(sectionIdx+1,0,{...section,id:createId(),chords:section.chords.map(c=>({...c}))});
+                      return s;
+                    })}><Copy className="w-4 h-4"/></button>
                     <button
                       onClick={() => removeSection(section.id)}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive transition-colors"
@@ -587,6 +606,7 @@ export default function SongEditor({ song: initialSong, onBack, onSaved }: SongE
             )}
           </>
         )}
+        </div>
       </main>
 
       {/* Chord picker overlay */}
@@ -877,8 +897,8 @@ function RealBookViewOverlay({ song, meter, onBack }: { song: Song; meter: Meter
   const flat = flattenMeasures(sheet);
   const allMeasuresList = flat.map(f => f.measure);
 
-  function getVoicing(chord: { chordKey: string; suffix: string; voicingIndex: number }) {
-    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix);
+  function getVoicing(chord: SongChord) {
+    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix) ?? findSymbol(chord.label, allChords);
     if (!found) return null;
     return found.voicings[chord.voicingIndex] ?? found.voicings[0] ?? null;
   }

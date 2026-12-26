@@ -1,7 +1,8 @@
+import { findSymbol } from "@/lib/chordNames";
 import React, { useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Guitar, Plus, Volume2, Settings2, Star, Timer, Sun, Moon, FileText, Trash2, X, Printer, Save, FolderOpen, Download, Upload } from "lucide-react";
+import { Search, Guitar, Plus, Volume2, Settings2, Star, Sun, Moon, FileText, Trash2, X, Printer, Save, FolderOpen, Download, Upload } from "lucide-react";
 import { getAllChordsWithCustom, searchChords, rootNotes, suffixes, suffixLabels, suffixDescriptions } from "@/data/chords";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -20,7 +21,10 @@ import { SCALE_INTERVALS, SCALE_LABELS, chordFitsScale, getChordInScales } from 
 import { getSubstitutions } from "@/lib/substitutions";
 import FretboardMap from "@/components/FretboardMap";
 import TuningReference from "@/components/TuningReference";
-import PracticeTimer from "@/components/PracticeTimer";
+
+interface SheetChordEntry { type: "chord"; chord: Chord; voicingIdx: number; }
+interface SheetSectionHeader { type: "section"; id: string; label: string; }
+type SheetEntry = SheetChordEntry | SheetSectionHeader;
 
 const Index = () => {
   const [query, setQuery] = useState("");
@@ -40,7 +44,6 @@ const Index = () => {
   const { leftHanded } = useLeftHanded();
   const { theme } = useTheme();
   const { recent, addRecent, clearRecent } = useRecentChords();
-  const [showTimer, setShowTimer] = useState(false);
 
   // Transpose a root note up by N semitones (for capo display)
   const transposeNote = (note: string, semitones: number): string => {
@@ -54,12 +57,18 @@ const Index = () => {
     return transposeNote(chord.key, capoFret) + chord.suffix;
   };
 
-  const allChords = useMemo(() => getAllChordsWithCustom(), [refreshKey]);
+  const baseChords = useMemo(() => getAllChordsWithCustom(), [refreshKey]);
+  const allChords = useMemo(()=>{
+    const extra = query.includes("/") && findSymbol(query,baseChords);
+    return extra && !baseChords.includes(extra) ? [...baseChords,extra] : baseChords;
+  },[baseChords,query]);
 
   const filteredChords = useMemo(() => {
     let results = query ? searchChords(query) : allChords;
     if (query) {
       const q = query.toLowerCase().trim();
+      const exact = findSymbol(query,allChords);
+      if (exact) results = [exact,...results.filter(c=>c.label!==exact.label)];
       const customFiltered = allChords.filter(c =>
         c.label.toLowerCase().includes(q) ||
         c.key.toLowerCase().includes(q) ||
@@ -124,10 +133,6 @@ const Index = () => {
   const expandedChord = expandedChordId
     ? allChords.find(c => `${c.key}-${c.suffix}` === expandedChordId) ?? null
     : null;
-
-  interface SheetChordEntry { type: "chord"; chord: Chord; voicingIdx: number; }
-  interface SheetSectionHeader { type: "section"; id: string; label: string; }
-  type SheetEntry = SheetChordEntry | SheetSectionHeader;
 
 interface SavedSheet {
   id: string;
@@ -437,6 +442,7 @@ function deleteSheetFromStorage(id: string) {
                     {/* Accent swatches */}
                     <div className="flex gap-1.5">
                       {([
+                        { id: "mint", color: "bg-emerald-300" },
                         { id: "blue",   color: "bg-blue-500" },
                         { id: "purple", color: "bg-purple-500" },
                         { id: "green",  color: "bg-green-500" },
@@ -481,16 +487,6 @@ function deleteSheetFromStorage(id: string) {
                   </button>
                 </div>)}
               </div>
-              <button
-                onClick={() => setShowTimer(p => !p)}
-                className={`p-2 rounded-xl transition-colors ${
-                  showTimer ? "bg-accent text-accent-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
-                }`}
-                title="Practice timer"
-              >
-                <Timer className="w-4 h-4" />
-              </button>
-
               <button
                 onClick={() => { setShowFavoritesOnly(p => !p); setExpandedChordId(null); }}
                 className={`p-2 rounded-xl transition-colors ${
@@ -822,11 +818,6 @@ function deleteSheetFromStorage(id: string) {
           )}
         </div>
       </div>
-
-      {/* Practice timer overlay */}
-      <AnimatePresence>
-        {showTimer && <PracticeTimer onClose={() => setShowTimer(false)} />}
-      </AnimatePresence>
 
       {/* Creator overlay */}
       <AnimatePresence>

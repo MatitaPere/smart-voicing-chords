@@ -302,3 +302,20 @@
     color: black !important;
   }
 }
+
+/* Match the library's graphite palette while retaining explicit theme choices. */
+[data-mode="dark"] {
+  --background: 210 10% 8%;
+  --card: 210 10% 12%;
+  --popover: 210 9% 15%;
+  --secondary: 210 7% 19%;
+  --muted: 210 7% 19%;
+  --muted-foreground: 200 6% 68%;
+  --border: 210 6% 23%;
+  --input: 210 6% 23%;
+}
+[data-mode="dark"][data-accent="mint"] {
+  --primary: 157 69% 75%;
+  --primary-foreground: 165 38% 10%;
+  --ring: 157 69% 75%;
+}

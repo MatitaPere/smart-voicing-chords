@@ -92,6 +92,7 @@ export default function Songs() {
               />
               <button
                 onClick={handleNew}
+                aria-label="New song"
                 className="p-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 <Plus className="w-5 h-5" />
@@ -102,6 +103,9 @@ export default function Songs() {
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-4 pb-24">
+        <button onClick={handleNew} className="flex items-center gap-2 mb-4 w-full rounded-xl bg-card p-4 text-primary font-semibold">
+          <Plus size={18}/> Paste chords or lyrics
+        </button>
         {importError && (
           <div className="mb-3 px-4 py-3 rounded-xl bg-destructive/10 border border-destructive/20 text-sm text-destructive">
             Import failed: {importError}

@@ -127,6 +127,9 @@ export function exportTabPdf(opts: ExportOptions) {
           stream += `0.85 G 0.3 w ${bx} ${topY} m ${bx} ${botY} l S\n`;
         }
 
+        for (const [col,symbol] of Object.entries(meas.symbols??{})) {
+          stream += `BT /F1 7 Tf 0 G ${xOff+Number(col)*CELL_W} ${baseY+9} Td (${escPdf(symbol)}) Tj ET\n`;
+        }
         // Fret numbers
         for (let s = 0; s < 6; s++) {
           for (let c = 0; c < cols; c++) {
@@ -138,7 +141,7 @@ export function exportTabPdf(opts: ExportOptions) {
               const tw = val >= 10 ? 8 : 5;
               stream += `1 G ${cx - tw} ${cy - 4} ${tw * 2} 8 re f\n`;
               // Number
-              const text = String(val);
+              const text = String(val)+(meas.notes?.[s+":"+c]?.mark || "");
               const textX = cx - (val >= 10 ? 4 : 2);
               stream += `BT /F1 7 Tf 0 G ${textX} ${cy - 3} Td (${escPdf(text)}) Tj ET\n`;
             }

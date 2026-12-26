@@ -15,11 +15,13 @@ import VoicingEngine from "./pages/VoicingEngine.tsx";
 import PianoChords from "./pages/PianoChords.tsx";
 import TabEditor from "./pages/TabEditor.tsx";
 import Progressions from "./pages/Progressions.tsx";
-import Quiz from "./pages/Quiz.tsx";
 import Scales from "./pages/Scales.tsx";
 import Caged from "./pages/Caged.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
+import { lazy, Suspense } from "react";
+
+const Preview = lazy(() => import("./pages/Preview"));
 const queryClient = new QueryClient();
 
 initTheme();
@@ -34,14 +36,15 @@ const App = () => (
         <TourProvider>
         <TourOverlay />
         <Routes>
-          <Route path="/" element={<Tutorial />} />
+          <Route path="/preview/*" element={<Suspense fallback={null}><Preview /></Suspense>} />
+          <Route path="/" element={<Suspense fallback={null}><Preview /></Suspense>} />
+          <Route path="/guide" element={<Tutorial />} />
           <Route path="/guitar" element={<Index />} />
           <Route path="/engine" element={<VoicingEngine />} />
           <Route path="/songs" element={<Songs />} />
           <Route path="/piano" element={<PianoChords />} />
           <Route path="/tab" element={<TabEditor />} />
           <Route path="/progressions" element={<Progressions />} />
-          <Route path="/quiz" element={<Quiz />} />
           <Route path="/scales" element={<Scales />} />
           <Route path="/caged" element={<Caged />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

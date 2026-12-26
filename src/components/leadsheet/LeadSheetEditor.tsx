@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, Repeat, Music } from "lucide-react";
 import type { LeadSheet, LeadSheetRow, LeadSheetMeasure, LeadSheetChord } from "@/data/leadsheet";
-import { createEmptyRow, createEmptyMeasure, createMeasureId } from "@/data/leadsheet";
+import { createEmptyRow, createEmptyMeasure, createRowId, createMeasureId } from "@/data/leadsheet";
 import type { Meter } from "@/data/songs";
 import { getAllChordsWithCustom } from "@/data/chords";
 import ChordPicker from "@/components/ChordPicker";
@@ -115,6 +115,13 @@ export default function LeadSheetEditor({ sheet, meter, onChange }: LeadSheetEdi
                 {row.label || "Section"}
               </button>
             )}
+            <button className="text-xs text-primary" onClick={()=>{
+              const rows=[...sheet.rows];
+              rows.splice(rowIdx+1,0,{...row,id:createRowId(),measures:row.measures.map(m=>({
+                ...m,id:createMeasureId(),chords:m.chords.map(c=>({...c}))
+              }))});
+              onChange({...sheet,rows});
+            }}>Duplicate row</button>
             <button
               onClick={() => removeRow(rowIdx)}
               className="p-1 rounded-md text-muted-foreground hover:text-destructive transition-colors ml-auto"

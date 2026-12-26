@@ -1,3 +1,4 @@
+import { findSymbol } from "@/lib/chordNames";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Play, Square, Volume2, VolumeX, ChevronLeft } from "lucide-react";
 import type { Song, Meter } from "@/data/songs";
@@ -38,7 +39,7 @@ export default function LeadSheetPlayer({ song, onBack }: LeadSheetPlayerProps) 
   const allMeasuresList = flat.map(f => f.measure);
 
   function getVoicing(chord: LeadSheetChord) {
-    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix);
+    const found = allChords.find(c => c.key === chord.chordKey && c.suffix === chord.suffix) ?? findSymbol(chord.label, allChords);
     if (!found) return null;
     return found.voicings[chord.voicingIndex] ?? found.voicings[0] ?? null;
   }

@@ -13,7 +13,7 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
-    route: "/",
+    route: "/guide",
     target: null,
     title: "Welcome to Smart Voicing 🎵",
     description:
@@ -21,11 +21,11 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "bottom-nav",
-    route: "/",
+    route: "/guide",
     target: "#bottom-nav",
     title: "Navigation Bar",
     description:
-      "This bar at the bottom lets you jump between all sections of the app. Swipe it sideways to reveal more tabs.",
+      "This bar at the bottom lets you jump between all sections of the app. Choose Home, Chords, Theory or Workspace.",
   },
   {
     id: "guitar",
@@ -68,14 +68,6 @@ export const TOUR_STEPS: TourStep[] = [
       "Create songs with sections (Verse, Chorus, Bridge), set BPM and time signature, and build Real Book lead sheets.",
   },
   {
-    id: "quiz",
-    route: "/quiz",
-    target: "[data-tour='nav-quiz']",
-    title: "🧠 Chord Quiz",
-    description:
-      "Test your ear and chord knowledge with interactive quizzes. A great daily practice habit!",
-  },
-  {
     id: "scales",
     route: "/scales",
     target: "[data-tour='nav-scales']",
@@ -89,7 +81,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: null,
     title: "You're all set! 🎉",
     description:
-      "That covers the main features. Start exploring — and tap the Guide tab anytime if you want to revisit this tour.",
+      "That covers the main features. Start exploring — and open Guide from Home anytime if you want to revisit this tour.",
   },
 ];
 

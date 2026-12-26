@@ -7,7 +7,9 @@ import {
 } from "lucide-react";
 import type { Subdivision, TabMeasure } from "@/data/tab";
 import { STRING_LABELS, columnsForSubdivision, createEmptyTabMeasure, resizeMeasureGrid } from "@/data/tab";
-import TabMeasureGrid from "@/components/tab/TabMeasureGrid";
+import { readTab, tabText, techniques, type Technique } from "@/lib/tabText";
+import { createTabMeasureId } from "@/data/tab";
+import TabMeasureGrid, {getCellWidth} from "@/components/tab/TabMeasureGrid";
 import { useMetronome } from "@/hooks/useMetronome";
 import { useTabPlayer } from "@/hooks/useTabPlayer";
 import TapTempo from "@/components/TapTempo";
@@ -40,6 +42,15 @@ export default function TabEditor() {
   const [measures, setMeasures] = useState<TabMeasure[]>(() => [
     createEmptyTabMeasure("eighth", 4),
   ]);
+
+  const [clipboard,setClipboard]=useState<TabMeasure>();
+  const [loop,setLoop]=useState(false);
+  const [start,setStart]=useState(1);
+  const [end,setEnd]=useState(1);
+  const [ascii,setAscii]=useState<string|null>(null);
+  const [error,setError]=useState("");
+  const first=Math.min(start,measures.length);
+  const last=Math.min(Math.max(first,end),measures.length);
 
   // Playback
   const [playing, setPlaying] = useState(false);
@@ -92,6 +103,7 @@ export default function TabEditor() {
     futureRef.current = [snapshot(measuresRef.current), ...futureRef.current.slice(0, 49)];
     const prev = historyRef.current[historyRef.current.length - 1];
     historyRef.current = historyRef.current.slice(0, -1);
+    setSelectedCell(null); setPendingInput("");
     setMeasures(prev);
     setCanUndo(historyRef.current.length > 0);
     setCanRedo(true);
@@ -102,6 +114,7 @@ export default function TabEditor() {
     historyRef.current = [...historyRef.current.slice(-49), snapshot(measuresRef.current)];
     const next = futureRef.current[0];
     futureRef.current = futureRef.current.slice(1);
+    setSelectedCell(null); setPendingInput("");
     setMeasures(next);
     setCanUndo(true);
     setCanRedo(futureRef.current.length > 0);
@@ -112,8 +125,10 @@ export default function TabEditor() {
   const updateCell = useCallback((mi: number, si: number, ci: number, value: number | null) => {
     setMeasures(prev => prev.map((m, idx) => {
       if (idx !== mi) return m;
+      const notes={...m.notes};
+      if(value===null) delete notes[si+":"+ci];
       return {
-        ...m,
+        ...m, notes,
         grid: m.grid.map((row, s) => {
           if (s !== si) return row;
           const r = [...row];
@@ -132,13 +147,13 @@ export default function TabEditor() {
     switch (dir) {
       case "right": {
         let nc = c + 1, nm = mi;
-        if (nc >= totalCols) { nc = 0; nm = Math.min(nm + 1, totalMeasures - 1); }
+        if (nc >= totalCols) { if (nm+1===totalMeasures) return; nc=0; nm++; }
         setSelectedCell({ measureIdx: nm, s, c: nc });
         break;
       }
       case "left": {
         let nc = c - 1, nm = mi;
-        if (nc < 0) { nc = totalCols - 1; nm = Math.max(nm - 1, 0); }
+        if (nc < 0) { if (!nm) return; nc=totalCols-1; nm--; }
         setSelectedCell({ measureIdx: nm, s, c: nc });
         break;
       }
@@ -183,6 +198,7 @@ export default function TabEditor() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (playingRef.current || (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,[contenteditable=true]"))) return;
       // Undo / redo — always available
       if ((e.ctrlKey || e.metaKey) && e.key === "z") {
         e.preventDefault();
@@ -195,7 +211,7 @@ export default function TabEditor() {
         return;
       }
 
-      if (playingRef.current) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const sc = selectedCellRef.current;
       const pi = pendingInputRef.current;
@@ -260,33 +276,62 @@ export default function TabEditor() {
         e.preventDefault();
         // Prevent focus stealing from inputs
         if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") return;
-        setPendingInput(prev => {
-          const combined = prev + e.key;
-          const num = parseInt(combined);
-          if (num <= 24) return combined;
-          return e.key; // start fresh
-        });
+        if (pi && Number(pi+e.key)>24) {
+          commitPending();
+          setPendingInput(e.key);
+        } else if (pi || !["1","2"].includes(e.key)) {
+          pickFret(Number(pi+e.key));
+        } else setPendingInput(e.key);
       }
     }
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo, commitPending, navigateCell, clearCell]);
+  }, [undo, redo, commitPending, navigateCell, clearCell,pickFret]);
+
+  useEffect(()=>{
+    if(!pendingInput) return;
+    const timeout=window.setTimeout(commitPending,500);
+    return ()=>clearTimeout(timeout);
+  },[pendingInput,commitPending]);
+
+  function insertBar(at:number,bar:TabMeasure) {
+    pushHistory();
+    setMeasures(prev=>[...prev.slice(0,at+1),{...structuredClone(bar),id:createTabMeasureId()},...prev.slice(at+1)]);
+    setSelectedCell(null);
+    setPendingInput("");
+  }
+  function editBar(i:number,patch:Partial<TabMeasure>) {
+    pushHistory();
+    setMeasures(prev=>prev.map((m,n)=>n===i?{...m,...patch}:m));
+  }
+  function resetGrid(newCols:number) {
+    if (newCols<colsRef.current && measuresRef.current.some(m=>m.grid.some(r=>r.slice(newCols).some(f=>f!==null)) ||
+        Object.keys(m.symbols??{}).some(k=>+k>=newCols)) &&
+        !window.confirm("This grid will trim notes or chord symbols. Continue?")) return false;
+    historyRef.current=[]; futureRef.current=[]; setCanUndo(false); setCanRedo(false);
+    setSelectedCell(null); setPendingInput(""); setClipboard(undefined);
+    return true;
+  }
 
   // ── Measure operations ────────────────────────────────────────────────────
 
   const changeMeter = useCallback((m: MeterType) => {
-    setMeter(m);
+    if (m===meter) return;
     const b = METERS.find(x => x.label === m)!.beats;
     const newCols = columnsForSubdivision(subdivision, b);
+    if (!resetGrid(newCols)) return;
+    setMeter(m);
     setMeasures(prev => prev.map(meas => resizeMeasureGrid(meas, newCols)));
-  }, [subdivision]);
+  }, [subdivision,meter]);
 
   const changeSubdivision = useCallback((s: Subdivision) => {
-    setSubdivision(s);
+    if (s===subdivision) return;
     const newCols = columnsForSubdivision(s, beatsPerMeasure);
+    if (!resetGrid(newCols)) return;
+    setSubdivision(s);
     setMeasures(prev => prev.map(meas => resizeMeasureGrid(meas, newCols)));
-  }, [beatsPerMeasure]);
+  }, [beatsPerMeasure,subdivision]);
 
   const addMeasure = () => {
     pushHistory();
@@ -295,6 +340,7 @@ export default function TabEditor() {
   const removeMeasure = () => {
     if (measures.length <= 1) return;
     pushHistory();
+    setSelectedCell(null); setPendingInput("");
     setMeasures(prev => prev.slice(0, -1));
   };
   const clearMeasure = (idx: number) => {
@@ -316,6 +362,8 @@ export default function TabEditor() {
 
   const startPlayback = useCallback(() => {
     if (measuresRef.current.length === 0) return;
+    commitPending();
+    const from=loop?first-1:0;
     setSelectedCell(null);
     setPendingInput("");
     stopPlayback();
@@ -329,19 +377,20 @@ export default function TabEditor() {
     const playCol = (mIdx: number, cIdx: number) => {
       const m = measuresRef.current[mIdx];
       if (!m) return;
-      playColumn(m.grid.map(row => row[cIdx]));
+      playColumn(m.grid.map(row => row[cIdx]),m.grid.map((_,s)=>
+        (m.notes?.[s+":"+cIdx]?.length??1)*60/bpm/cpb));
     };
 
     if (totalCountInCols > 0) {
       setCountingIn(true);
-      stateRef.current = { measureIdx: 0, col: 0, countInBeatsLeft: totalCountInCols };
+      stateRef.current = { measureIdx: from, col: 0, countInBeatsLeft: totalCountInCols };
       setActiveMeasure(-1);
       setActiveCol(-1);
     } else {
-      stateRef.current = { measureIdx: 0, col: 0, countInBeatsLeft: 0 };
-      setActiveMeasure(0);
+      stateRef.current = { measureIdx: from, col: 0, countInBeatsLeft: 0 };
+      setActiveMeasure(from);
       setActiveCol(0);
-      playCol(0, 0);
+      playCol(from, 0);
     }
 
     const interval = (60 / bpm / cpb) * 1000;
@@ -354,11 +403,11 @@ export default function TabEditor() {
         return;
       }
       if (countInBeatsLeft === 1) {
-        stateRef.current = { measureIdx: 0, col: 0, countInBeatsLeft: 0 };
+        stateRef.current = { measureIdx: from, col: 0, countInBeatsLeft: 0 };
         setCountingIn(false);
-        setActiveMeasure(0);
+        setActiveMeasure(from);
         setActiveCol(0);
-        playCol(0, 0);
+        playCol(from, 0);
         return;
       }
 
@@ -366,7 +415,8 @@ export default function TabEditor() {
       if (col >= totalCols) {
         col = 0;
         measureIdx++;
-        if (measureIdx >= measuresRef.current.length) {
+        if(loop && measureIdx>=last) measureIdx=from;
+        else if (measureIdx >= measuresRef.current.length) {
           stopPlayback();
           return;
         }
@@ -376,7 +426,7 @@ export default function TabEditor() {
       setActiveCol(col);
       playCol(measureIdx, col);
     }, interval);
-  }, [bpm, beatsPerMeasure, subdivision, countInBars, metronome, playColumn, stopPlayback]);
+  }, [loop, first, last, commitPending, bpm, beatsPerMeasure, subdivision, countInBars, metronome, playColumn, stopPlayback]);
 
   useEffect(() => {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
@@ -384,6 +434,12 @@ export default function TabEditor() {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  const selectedBar=selectedCell && measures[selectedCell.measureIdx];
+  const key=selectedCell && selectedCell.s+":"+selectedCell.c;
+  const note=selectedBar?.notes?.[key];
+  const markNote=(patch:{length?:number;mark?:Technique})=>editBar(selectedCell.measureIdx,{
+    notes:{...selectedBar.notes,[key]:{...note,...patch}}
+  });
   const pickerOpen = selectedCell !== null && !playing;
 
   return (
@@ -527,6 +583,46 @@ export default function TabEditor() {
           </div>
         </div>
 
+        <fieldset disabled={playing} className="flex gap-3 flex-wrap items-center mb-4 text-sm">
+          <label><input type="checkbox" checked={loop} onChange={e=>setLoop(e.target.checked)}/> Loop bars</label>
+          <select aria-label="First bar" className="bg-secondary p-2 rounded-lg" value={first} onChange={e=>setStart(+e.target.value)}>
+            {measures.map((m,i)=><option key={m.id}>{i+1}</option>)}
+          </select> to
+          <select aria-label="Last bar" className="bg-secondary p-2 rounded-lg" value={last} onChange={e=>setEnd(+e.target.value)}>
+            {measures.map((m,i)=><option disabled={i+1<first} key={m.id}>{i+1}</option>)}
+          </select>
+          <button className="text-primary" onClick={()=>{
+            setError("");setSelectedCell(null);setAscii(ascii===null?tabText(measures):null);
+          }}>{ascii===null?"Import / export ASCII":"Close ASCII"}</button>
+        </fieldset>
+        {ascii!==null && <section className="p-3 bg-card rounded-xl mb-4 text-sm space-y-3">
+          <p>Six lines per system, high e first. Copy the text to export or paste to import. Bars scale to this grid. ASCII omits durations and chord labels.</p>
+          <textarea aria-label="ASCII TAB" spellCheck={false} wrap="off" value={ascii}
+            onChange={e=>{setAscii(e.target.value);setError("")}} className="w-full font-mono bg-background p-2 h-40"/>
+          {error && <p role="alert">{error}</p>}
+          <button disabled={playing} className="text-primary" onClick={()=>{
+            try {
+              const bars=readTab(ascii,cols);
+              pushHistory();setMeasures(bars);setSelectedCell(null);setPendingInput("");setAscii(null);
+            } catch(e){setError((e as Error).message)}
+          }}>Replace grid · undo available</button>
+        </section>}
+        {pickerOpen && selectedBar && <div className="flex flex-wrap gap-2 items-center mb-4 text-sm">
+          <input aria-label="Chord at cursor" placeholder="Chord" className="bg-secondary p-2 rounded-lg w-24"
+            maxLength={16} value={selectedBar.symbols?.[selectedCell.c]??""}
+            onChange={e=>editBar(selectedCell.measureIdx,{symbols:{...selectedBar.symbols,[selectedCell.c]:e.target.value}})}/>
+          {selectedBar.grid[selectedCell.s][selectedCell.c]!==null && <>
+            <select aria-label="Technique" className="bg-secondary p-2 rounded-lg" value={note?.mark??""}
+              onChange={e=>markNote({mark:e.target.value as Technique})}>
+              <option value="">Plain note</option>
+              {Object.entries(techniques).map(([v,name])=><option key={v} value={v}>{name}</option>)}
+            </select>
+            <label>Length <select className="bg-secondary p-2 rounded-lg" value={note?.length??1}
+              onChange={e=>markNote({length:+e.target.value})}>
+              {Array.from({length:cols},(_,i)=><option key={i} value={i+1}>{i+1} grid units</option>)}
+            </select></label>
+          </>}
+        </div>}
         {/* Keyboard shortcut hint */}
         {!playing && !selectedCell && (
           <p className="text-[11px] text-muted-foreground/50 mb-3">
@@ -534,10 +630,11 @@ export default function TabEditor() {
           </p>
         )}
 
+        {pickerOpen && <p className="mb-2 text-xs text-muted-foreground">Select a filled cell to edit its duration and technique. Technique marks are visual only.</p>}
         {/* Tab grid */}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto pb-3">
           <div className="flex flex-nowrap gap-0 min-w-min">
-            <div className="flex flex-col shrink-0 pt-[1px]">
+            <div className="flex flex-col shrink-0 pt-10">
               {STRING_LABELS.map((label, i) => (
                 <div
                   key={i}
@@ -550,7 +647,11 @@ export default function TabEditor() {
 
             {measures.map((measure, mi) => (
               <div key={measure.id} className="flex flex-col shrink-0">
-                <div className="text-[10px] text-muted-foreground/40 text-center font-mono mb-0.5">{mi + 1}</div>
+                <div className="relative h-10 text-xs font-mono text-muted-foreground text-center">
+                  {mi+1}
+                  {Object.entries(measure.symbols??{}).map(([c,label])=>
+                    <span className="absolute bottom-1 text-primary" key={c} style={{left:Number(c)*getCellWidth(subdivision)}}>{label}</span>)}
+                </div>
                 <TabMeasureGrid
                   measure={measure}
                   measureIndex={mi}
@@ -561,11 +662,16 @@ export default function TabEditor() {
                   activeCol={activeMeasure === mi ? activeCol : -1}
                   selectedCell={selectedCell?.measureIdx === mi ? { s: selectedCell.s, c: selectedCell.c } : null}
                   onCellSelect={(measureIdx, s, c) => {
-                    setPendingInput("");
+                    commitPending();
                     setSelectedCell({ measureIdx, s, c });
                   }}
                   pendingInput={selectedCell?.measureIdx === mi ? pendingInput : ""}
                 />
+                <fieldset disabled={playing} className="flex justify-center gap-3 text-xs mt-2 text-primary">
+                  <button onClick={()=>setClipboard(structuredClone(measure))}>Copy</button>
+                  <button disabled={!clipboard} className="disabled:opacity-30" onClick={()=>insertBar(mi,clipboard)}>Paste after</button>
+                  <button onClick={()=>insertBar(mi,measure)}>Duplicate</button>
+                </fieldset>
                 <button
                   onClick={() => clearMeasure(mi)}
                   disabled={playing}

@@ -309,6 +309,7 @@ const PianoChords = () => {
                     {/* Accent swatches */}
                     <div className="flex gap-1.5">
                       {([
+                        { id: "mint", color: "bg-emerald-300" },
                         { id: "blue",   color: "bg-blue-500" },
                         { id: "purple", color: "bg-purple-500" },
                         { id: "green",  color: "bg-green-500" },
@@ -551,6 +552,8 @@ const PianoChords = () => {
         <PianoSheetOverlay
           key={"piano-sheet-overlay-" + refreshCounter}
           entries={sheetEntries}
+          sheetTitle={sheetTitle}
+          setSheetTitle={setSheetTitle}
           onRemove={removeFromSheet}
           onReorder={handleReorderEntries}
           onClose={() => setShowSheet(false)}

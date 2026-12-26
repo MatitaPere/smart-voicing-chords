@@ -1,4 +1,4 @@
-import { Guitar, Piano, Zap, Music2, LayoutGrid, BookOpen, PlayCircle, RotateCcw, CheckCircle2, Waves, ListMusic, BrainCircuit } from "lucide-react";
+import { Guitar, Piano, Zap, Music2, LayoutGrid, BookOpen, PlayCircle, RotateCcw, CheckCircle2, Waves, ListMusic } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTour, TOUR_STEPS } from "@/contexts/TourContext";
 
@@ -10,7 +10,6 @@ const SECTION_ICONS: Record<string, React.ReactNode> = {
   engine: <Zap className="w-4 h-4 text-yellow-500" />,
   progressions: <ListMusic className="w-4 h-4" />,
   songs: <Music2 className="w-4 h-4" />,
-  quiz: <BrainCircuit className="w-4 h-4" />,
   scales: <Waves className="w-4 h-4" />,
   done: <CheckCircle2 className="w-4 h-4 text-green-500" />,
 };
@@ -122,7 +121,6 @@ export default function Tutorial() {
             <QuickLink icon={<Zap className="w-4 h-4 text-yellow-500" />} label="Smart Engine" onClick={() => navigate("/engine")} />
             <QuickLink icon={<Music2 className="w-4 h-4" />} label="Songs" onClick={() => navigate("/songs")} />
             <QuickLink icon={<ListMusic className="w-4 h-4" />} label="Progressions" onClick={() => navigate("/progressions")} />
-            <QuickLink icon={<BrainCircuit className="w-4 h-4" />} label="Chord Quiz" onClick={() => navigate("/quiz")} />
             <QuickLink icon={<Waves className="w-4 h-4" />} label="Scales" onClick={() => navigate("/scales")} />
             <QuickLink icon={<LayoutGrid className="w-4 h-4" />} label="CAGED System" onClick={() => navigate("/caged")} />
           </div>

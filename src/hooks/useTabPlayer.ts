@@ -11,12 +11,12 @@ function midiToFreq(midi: number): number {
 }
 
 export function useTabPlayer() {
-  const playColumn = useCallback((column: (number | null)[], duration = 0.6) => {
-    const notes: number[] = [];
+  const playColumn = useCallback((column: (number | null)[], durations: number | number[] = 0.6) => {
+    const notes: {midi:number;duration:number}[] = [];
     for (let s = 0; s < 6; s++) {
       const fret = column[s];
       if (fret !== null && fret !== undefined) {
-        notes.push(STRING_MIDI[s] + fret);
+        notes.push({midi:STRING_MIDI[s]+fret,duration:Array.isArray(durations)?durations[s]:durations});
       }
     }
     if (notes.length === 0) return;
@@ -25,7 +25,7 @@ export function useTabPlayer() {
       const now = ctx.currentTime;
       const gainPerNote = 0.2 / Math.sqrt(notes.length);
 
-      notes.forEach((midi, i) => {
+      notes.forEach(({midi,duration}, i) => {
         const freq = midiToFreq(midi);
         const startTime = now + i * 0.008;
 
@@ -38,7 +38,7 @@ export function useTabPlayer() {
 
         gain.gain.setValueAtTime(0, startTime);
         gain.gain.linearRampToValueAtTime(gainPerNote, startTime + 0.005);
-        gain.gain.exponentialRampToValueAtTime(gainPerNote * 0.5, startTime + 0.1);
+        gain.gain.exponentialRampToValueAtTime(gainPerNote * 0.5, startTime + Math.min(duration/2,0.1));
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
         osc.start(startTime);

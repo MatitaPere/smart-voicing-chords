@@ -1,7 +1,8 @@
+import { customIdentity } from "@/lib/chordNames";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { X, Save, Sparkles } from "lucide-react";
-import { saveCustomVoicing } from "@/data/chords";
+import { saveCustomVoicing, getAllChordsWithCustom } from "@/data/chords";
 import { detectChordFromPositions, type DetectedChord } from "@/lib/chordDetection";
 import CustomChordDiagram from "@/components/CustomChordDiagram";
 
@@ -45,28 +46,9 @@ export default function VoicingCreator({ onClose, onSaved }: VoicingCreatorProps
     setChordLabel(suggestions[i].label);
   }
 
-  // Parse label into key+suffix for saving
-  function parseLabel(label: string): { key: string; suffix: string } {
-    // Handle slash chords: e.g. "Am7/G"
-    const slashIdx = label.indexOf("/");
-    const mainPart = slashIdx > 0 ? label.substring(0, slashIdx) : label;
-    const bassPart = slashIdx > 0 ? label.substring(slashIdx) : "";
-
-    // Extract root (1 or 2 chars)
-    let root = mainPart[0] || "C";
-    let suffix = mainPart.substring(1);
-    if (mainPart.length >= 2 && (mainPart[1] === "#" || mainPart[1] === "b")) {
-      root = mainPart.substring(0, 2);
-      suffix = mainPart.substring(2);
-    }
-    if (!suffix) suffix = "major";
-
-    return { key: root, suffix: suffix + bassPart };
-  }
-
   const handleSave = () => {
     if (positions.every(p => p === -1) || !chordLabel.trim()) return;
-    const { key, suffix } = parseLabel(chordLabel.trim());
+    const { key, suffix } = customIdentity(chordLabel,getAllChordsWithCustom());
 
     saveCustomVoicing({
       chordKey: key,
@@ -76,7 +58,7 @@ export default function VoicingCreator({ onClose, onSaved }: VoicingCreatorProps
         name: voicingName || "Custom",
         positions,
         fingers: positions.map(() => 0),
-        baseFret: 1,
+        baseFret: startFret,
         isCustom: true,
       },
     });

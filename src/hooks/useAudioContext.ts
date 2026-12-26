@@ -1,5 +1,5 @@
 let sharedCtx: AudioContext | null = null;
-let unlocked = false;
+
 
 const STORAGE_KEY = "audio-unlocked";
 
@@ -26,10 +26,11 @@ function getAudioContextCtor() {
 }
 
 export function markUnlocked(value: boolean) {
-  unlocked = value;
   if (typeof window === "undefined") return;
-  if (value) localStorage.setItem(STORAGE_KEY, "1");
-  else localStorage.removeItem(STORAGE_KEY);
+  try {
+    if (value) localStorage.setItem(STORAGE_KEY, "1");
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch { /* Storage can be unavailable in private browsing. */ }
 }
 
 function ensureContext(): AudioContext {
@@ -74,7 +75,7 @@ function resumeAndRun(ctx: AudioContext, label: string, cb: (ctx: AudioContext) 
 
 if (typeof document !== "undefined") {
   const autoResume = () => {
-    if (sharedCtx && sharedCtx.state === "suspended") {
+    if (sharedCtx && sharedCtx.state !== "running" && sharedCtx.state !== "closed") {
       sharedCtx.resume().then(() => {
         markUnlocked(sharedCtx?.state === "running");
         debugLog("auto-resume:success");
@@ -94,12 +95,7 @@ if (typeof document !== "undefined") {
 // ── Public API ────────────────────────────────────────────────────────────────
 
 export function isAudioUnlocked(): boolean {
-  if (unlocked) return true;
-  if (sharedCtx?.state === "running") {
-    unlocked = true;
-    return true;
-  }
-  return false;
+  return sharedCtx?.state === "running";
 }
 
 /** Only show the full-screen overlay on iOS/iPadOS — desktop browsers

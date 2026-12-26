@@ -1,3 +1,4 @@
+import { findSymbol } from "@/lib/chordNames";
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Search, X, PenTool } from "lucide-react";
@@ -31,13 +32,15 @@ export default function ChordPicker({ onPick, onClose }: ChordPickerProps) {
         `${c.key}${c.suffix}`.toLowerCase().includes(q)
       );
     }
+    const exact=query.trim() && findSymbol(query,allChords);
+    if (exact) r=[exact,...r.filter(c=>c.label!==exact.label)];
     if (activeRoot) r = r.filter(c => c.key === activeRoot);
     if (activeSuffix) r = r.filter(c => c.suffix === activeSuffix);
     return r;
   }, [query, activeRoot, activeSuffix, allChords]);
 
   const selectedChord = selectedChordId
-    ? allChords.find(c => `${c.key}-${c.suffix}` === selectedChordId) ?? null
+    ? filtered.find(c => `${c.key}-${c.suffix}` === selectedChordId) ?? null
     : null;
 
   function handleConfirm() {
@@ -66,7 +69,7 @@ export default function ChordPicker({ onPick, onClose }: ChordPickerProps) {
   }
 
   function handleQuickInsert(id: string) {
-    const chord = allChords.find(c => `${c.key}-${c.suffix}` === id);
+    const chord = filtered.find(c => `${c.key}-${c.suffix}` === id);
     if (!chord) return;
     onPick({
       label: chord.label,

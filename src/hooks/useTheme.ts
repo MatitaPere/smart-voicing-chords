@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 
 export type ThemeMode   = "dark" | "mid" | "light";
-export type ThemeAccent = "blue" | "purple" | "green" | "amber";
+export type ThemeAccent = "mint" | "blue" | "purple" | "green" | "amber";
 
 export interface Theme {
   mode:   ThemeMode;
@@ -9,7 +9,7 @@ export interface Theme {
 }
 
 const KEY      = "app-theme";
-const DEFAULTS: Theme = { mode: "dark", accent: "blue" };
+const DEFAULTS: Theme = { mode: "dark", accent: "mint" };
 const EVENT    = "theme-change";
 
 let current: Theme = (() => {

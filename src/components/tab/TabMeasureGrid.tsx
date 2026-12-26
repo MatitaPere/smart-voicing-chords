@@ -15,7 +15,7 @@ interface Props {
 
 const CELL_H = 28;
 
-function getCellWidth(subdivision: Subdivision): number {
+export function getCellWidth(subdivision: Subdivision): number {
   return subdivision === "quarter" ? 56 : subdivision === "eighth" ? 28 : 22;
 }
 
@@ -108,8 +108,10 @@ export default function TabMeasureGrid({
                         ? "text-primary bg-primary/10"
                         : "text-foreground bg-background"
                     }`}
+                    title={(measure.notes?.[s+":"+c]?.length??1)+" grid units"}
                   >
-                    {val}
+                    {val}{measure.notes?.[s+":"+c]?.mark}
+                    {measure.notes?.[s+":"+c]?.length>1 && <i style={{position:"absolute",bottom:-2,left:3,height:2,background:"currentColor",width:Math.min(cols-c,measure.notes[s+":"+c].length)*CELL_W-8}}/>}
                   </span>
                 ) : (
                   <span className={`text-[10px] relative z-10 ${isSelected ? "text-primary/40" : "text-foreground/10"}`}>

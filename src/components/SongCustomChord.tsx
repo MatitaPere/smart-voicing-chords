@@ -1,9 +1,10 @@
+import { customIdentity } from "@/lib/chordNames";
 import { useState } from "react";
 import { ChevronLeft, Sparkles } from "lucide-react";
 import type { SongChord } from "@/data/songs";
 import type { ChordVoicing } from "@/data/chords";
-import { saveCustomVoicing } from "@/data/chords";
-import { createId } from "@/data/songs";
+import { saveCustomVoicing, getAllChordsWithCustom } from "@/data/chords";
+
 import { detectChordFromPositions, type DetectedChord } from "@/lib/chordDetection";
 import CustomChordDiagram from "@/components/CustomChordDiagram";
 
@@ -42,7 +43,7 @@ export default function SongCustomChord({ onPick, onBack }: SongCustomChordProps
   }
 
   function handleSave() {
-    if (!chordName.trim()) return;
+    if (!chordName.trim() || positions.every(p=>p===-1)) return;
     const voicing: ChordVoicing = {
       name: chordName.trim(),
       positions,
@@ -50,18 +51,18 @@ export default function SongCustomChord({ onPick, onBack }: SongCustomChordProps
       baseFret: startFret,
       barres: [],
     };
-    const chordKey = `custom-${createId()}`;
+    const {key:chordKey,suffix,index}=customIdentity(chordName,getAllChordsWithCustom());
     saveCustomVoicing({
       chordKey,
-      suffix: "custom",
+      suffix,
       label: chordName.trim(),
       voicing,
     });
     onPick({
       label: chordName.trim(),
       chordKey,
-      suffix: "custom",
-      voicingIndex: 0,
+      suffix,
+      voicingIndex: index,
     });
   }
 

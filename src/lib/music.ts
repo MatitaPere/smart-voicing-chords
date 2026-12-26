@@ -69,7 +69,7 @@ function mod12(value: number) {
   return ((value % 12) + 12) % 12;
 }
 
-function parseRoot(root: string) {
+export function parseRoot(root: string) {
   const match = root.match(/^([A-G])(bb|b|##|#)?$/);
   if (!match) {
     throw new Error(`Invalid root note: ${root}`);
