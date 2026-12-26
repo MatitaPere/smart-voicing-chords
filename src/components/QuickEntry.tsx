@@ -20,12 +20,21 @@ export default function QuickEntry({ song, onApply, onCancel }: {
   }
   return <section className="mb-5 p-4 bg-card rounded-2xl space-y-3 text-sm">
     <h2 className="font-bold text-lg">Quick Entry</h2>
-    <p>Paste chords above lyrics or separate bars with |. Use [Verse] or [Refrão] for sections and % to repeat a bar.</p>
+    <p>Paste chords above lyrics or type a chart. Use <code>[Verse]</code> or <code>[Refrão]</code> for sections and <code>%</code> to repeat the previous bar.</p>
+    <div className="rounded-xl bg-background p-3 space-y-1">
+      <p className="font-semibold">Different numbers of chords per bar?</p>
+      <p>Use <code className="font-bold text-primary">|</code> to separate bars. This example has 2 chords, then 3, then 1.</p>
+      <code className="block text-base text-primary">| C G | A B C | D |</code>
+      <details>
+        <summary className="cursor-pointer py-2 font-medium">How do I read the beat numbers?</summary>
+        <p>The small number before each chord shows its starting beat. In 4/4, C and G start on beats 1 and 3. In the next bar, A, B and C start on beats 1, 2 and 3. D lasts the whole last bar.</p>
+      </details>
+    </div>
     <textarea aria-label="Chord chart" spellCheck={false} autoFocus wrap="off"
       className="w-full p-3 rounded-xl bg-background font-mono text-base h-48"
       placeholder={"[Verse]\nC       G/B\nYour lyric line\n\n[Chorus]\n| Am7 D7 | G | % |"}
       value={text} onChange={e=>setText(e.target.value)}/>
-    <label className="flex items-center gap-2">Chords per bar without bar lines
+    <label className="flex items-center gap-2"><span>Chords per bar (only on lines without <code>|</code>)</span>
       <select className="rounded-lg p-2 bg-secondary" value={perBar} onChange={e=>setGroup(+e.target.value)}>
         {Array.from({length:beats},(_,i)=><option key={i}>{i+1}</option>)}
       </select>
