@@ -20,7 +20,7 @@ export default function QuickEntry({ song, onApply, onCancel }: {
   }
   return <section className="mb-5 p-4 bg-card rounded-2xl space-y-3 text-sm">
     <h2 className="font-bold text-lg">Quick Entry</h2>
-    <p>Paste chords above lyrics or type a chart. Use <code>[Verse]</code> or <code>[Refrão]</code> for sections and <code>%</code> to repeat the previous bar.</p>
+    <p>Paste chords above lyrics or type a chart. Use <code>[Verse]</code> or <code>[Chorus]</code> for sections and <code>%</code> to repeat the previous bar.</p>
     <div className="rounded-xl bg-background p-3 space-y-1">
       <p className="font-semibold">Different numbers of chords per bar?</p>
       <p>Use <code className="font-bold text-primary">|</code> to separate bars. This example has 2 chords, then 3, then 1.</p>
